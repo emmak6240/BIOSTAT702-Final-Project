@@ -1,0 +1,508 @@
+---
+title: '702: Final Analytic Report'
+author: "Emma Kuok"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# **<u>1| Study Overview / Introduction</u>**
+## <mark>1.1 ~ Background / Study Population</mark>
+  The growing use of artificial intelligence (AI) raises questions about its effects on the news and on employment in journalism. Pew Research Center’s article, *Americans largely foresee AI having negative effects on news, journalists*, discusses education differences in expectations about AI’s impact on the news and separately reports public views on whether AI will lead to fewer journalist jobs. Motivated by these topics, this report presents a secondary analysis of the Center’s August 2024 American Trends Panel (Wave 152; 5,410 U.S. adults).
+
+  This study examines whether education level is associated with expecting AI to lead to fewer journalist jobs over the next 20 years. It also examines whether the education association remains after accounting for political party and whether it differs between Republican/Republican-leaning and Democratic/Democratic-leaning respondents. *This is a separate analysis of the survey data, not a direct replication of the article’s education comparison*.
+
+## <mark>1.2 ~ Study Aims / Objectives</mark>
+**Study Aim 1**: Assess whether education level is associated with perceiving AI leading to fewer journalist jobs for the next 20 years. 
+
+  - *Sub-aim 1a*: Test for an association between education group and expecting AI to lead to fewer journalist jobs.
+
+  - *Sub-aim 1b*: Estimate the unadjusted odds ratio comparing respondents with some college education or more with those who have a high school education or less.
+  
+**Study Aim 2**: Evaluate whether the education attainment and expectations of AI-driven job losses in journalism differ by political party.
+
+  - *Sub-aim 2a*: Estimate the education association after adjusting for political party.
+  
+  - *Sub-aim 2b*: Assess whether the education association differs between the two party groups.
+  
+# **<u>2| Statistical Methods</u>**
+## <mark>2.1 ~ Descriptive Statistics</mark>
+This study focuses on three categorical variables: <u>educational attainment (the predictor), expectations about AI’s effect on journalist jobs (the outcome), and political-party affiliation</u> (the adjustment and stratification variable). **Table 1** summarizes respondent counts by education and party group.
+
+## <mark>2.2 ~ Analysis Plan</mark>
+The outcome was coded as expecting AI to lead to fewer journalist jobs versus expecting more jobs or no difference. Education was grouped as some college or more versus a high school education or less.
+
+### Aim 1: Education and expectations about journalist jobs
+
+1. **Pearson chi-square test:** I used a chi-square test to assess the association between education group and expectations about journalist jobs, using α = 0.05.
+
+2. **Unadjusted logistic regression:** I fit a binary logistic regression model with education group as the predictor and expecting fewer journalist jobs as the outcome. The model estimated the unadjusted odds ratio and its 95% confidence interval, comparing respondents with some college education or more with those who had a high school education or less.
+
+### Aim 2: Accounting for and stratifying by political party
+
+1. **Party-adjusted logistic regression:** I fit a logistic regression model that included both education group and political party. This model estimated the education-group odds ratio adjusted for party.
+
+2. **Cochran–Mantel–Haenszel (CMH) test:** I used the CMH test to assess the association between education and expecting fewer journalist jobs while stratifying by political party.
+
+3. **Breslow–Day test:** I used the Breslow–Day test to assess whether the education odds ratios differed between the party groups. I would report a common CMH odds ratio if there were no evidence of heterogeneity; if the test indicated heterogeneity, I would report party-specific odds ratios instead.
+
+**NOTE**: All descriptive summaries and statistical tests were unweighted and did not account for the survey’s sampling design.
+
+## <mark>2.3 ~ Assumptions</mark>
+### Aim 1 Assumptions:
+**Chi-square test**: The expected cell counts in the 2 × 2 table were all greater than 5, so the large-sample chi-square approximation was appropriate. The test was run with Yates’ continuity correction.
+
+**Logistic regression**: The outcome was binary, and none of the cells in the education-by-outcome table had a count of zero. Thus, the table showed no indication of complete separation.
+
+### Aim 2 Assumptions:
+**CMH and Breslow–Day tests:** The analysis requires sufficiently populated cells within each party stratum. A common CMH odds ratio is appropriate to report when the education odds ratios are reasonably consistent across party groups. This homogeneity assumption was evaluated with the Breslow–Day test. If the test indicated evidence of heterogeneity, party-specific odds ratios would be reported instead of a single common odds ratio.
+    
+## <mark>2.4 ~ Missing Data</mark>
+The source dataset contained 5,410 records. After excluding 13 records without eligible education responses, 2,693 Form 1 respondents who were not asked the journalist-jobs question and 499 Form 2 respondents without a substantive response were excluded. A further 60 respondents were excluded because their party codes were outside the two groups analyzed, leaving a final analytic sample of 2,145. Thus, the outcome-related exclusions include respondents who were not asked the question as well as those without a substantive response; they should not all be described as missing data. The Wave 152 questionnaire documents the item’s Form 2 routing and response options.
+
+For analysis, education was re-coded as high school education or less versus some college education or more. The outcome was re-coded as expecting fewer journalist jobs versus expecting more jobs or no difference (Refer to Table below). 
+
+```{r, include = FALSE}
+# Loading the necessary libraries: 
+library(dplyr)
+library(gt)
+library(readr)
+library(tidyverse)
+```
+
+```{r, include=  FALSE}
+# Loading our Dataset
+ai_data_raw <- readr::read_csv(here::here("ATP W152.csv"))
+
+# Apply the filters in sequence and count records at each step
+valid_education <- ai_data_raw %>%
+  dplyr::filter(F_EDUCCAT %in% c(1, 2, 3))
+
+form2_data <- valid_education %>%
+  dplyr::filter(FORM_W152 == 2)
+
+valid_outcome <- valid_education %>%
+  dplyr::filter(AIJOBIMPCT_g_W152 %in% c(1, 2, 3))
+
+analytic_data <- valid_outcome %>%
+  dplyr::filter(F_PARTYSUM_FINAL %in% c(1, 2))
+
+```
+
+```{r, echo = FALSE}
+# Summarize how many records remain and are excluded at each step
+sample_flow <- data.frame(
+  Step = c(
+    "Starting records",
+    "Valid education response",
+    "Assigned to Form 2 (journalist item asked)",
+    "Valid journalist-jobs response",
+    "Republican or Democratic party code"
+  ),
+  Remaining_N = c(
+    nrow(ai_data_raw),
+    nrow(valid_education),
+    nrow(form2_data),
+    nrow(valid_outcome),
+    nrow(analytic_data)
+  ),
+  Excluded_at_step = c(
+    0,
+    nrow(ai_data_raw) - nrow(valid_education),
+    nrow(valid_education) - nrow(form2_data),
+    nrow(form2_data) - nrow(valid_outcome),
+    nrow(valid_outcome) - nrow(analytic_data)
+  )
+)
+
+sample_flow %>%
+  gt::gt() %>%
+  gt::cols_label(
+    Step = "Sample Selection step",
+    Remaining_N = "Respondents remaining remaining (N)",
+    Excluded_at_step = "Excluded at this step"
+  ) %>%
+  gt::fmt_number(
+    columns = c(Remaining_N, Excluded_at_step),
+    decimals = 0
+  ) %>%
+  gt::tab_header(title = "Respondent Flow into the Final Analytic Sample")
+```
+ 
+# **<u>3| Results</u>**
+## <mark>3.1 ~ Descriptive Statistics of the Sample</mark>
+**Table 1** summarizes respondent counts by education and party group within the analytic sample (N = 2,145). The “Overall analytic sample” counts pool the Republican/Republican-leaning and Democratic/Democratic-leaning respondents who met the study’s response criteria; they do not represent all 5,410 records in the source file. Among respondents with a high school education or less, 374 of 542 (69.0%) expected fewer journalist jobs. Among respondents with some college education or more, 1,239 of 1,603 (77.3%) expected fewer jobs. Party-specific counts are also shown in the table. Because the education groups have different numbers of respondents, comparing their percentages is more informative than comparing counts alone; the statistical tests assess whether there is evidence of an association.
+```{r, include = FALSE}
+# Reading the information from the data
+grep("AIJOBIMPCT", names(ai_data_raw), value = TRUE)
+
+#Reorginaing our data with education, journalist-job response onto AI, and political party association
+  # Filtering the necessary factors (exclude not sure, NA):
+ai_data <- analytic_data %>%
+  dplyr::mutate(
+    edu_bin = factor(
+      ifelse(F_EDUCCAT %in% c(1, 2), 1, 0),
+      levels = c(0, 1),
+      labels = c("HS or less", "Some college +")
+    ),
+    fewer_jobs = factor(
+      ifelse(AIJOBIMPCT_g_W152 == 2, 1, 0),
+      levels = c(0, 1),
+      labels = c("More jobs or no difference", "Fewer jobs")
+    ),
+    party = factor(
+      F_PARTYSUM_FINAL,
+      levels = c(1, 2),
+      labels = c("Rep/Lean Rep", "Dem/Lean Dem")
+    )
+  )
+
+
+# Check count from the data with the necessary factors
+ai_data %>%
+  dplyr::count(edu_bin, fewer_jobs, party) %>%
+  gt::gt()
+```
+
+```{r, echo = FALSE}
+# Add pooled rows and party-specific rows
+overall_data <- ai_data %>%
+  dplyr::mutate(party_group = "Overall analytic sample")
+
+party_data <- ai_data %>%
+  dplyr::mutate(party_group = as.character(party))
+
+# Count each outcome within education and party groups
+table_data <- dplyr::bind_rows(overall_data, party_data) %>%
+  dplyr::group_by(edu_bin, party_group) %>%
+  dplyr::summarise(
+    N = dplyr::n(),
+    fewer_jobs_n = sum(fewer_jobs == "Fewer jobs", na.rm = TRUE),
+    more_or_no_difference_n =
+      sum(fewer_jobs == "More jobs or no difference", na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  dplyr::mutate(
+    party_group = factor(
+      party_group,
+      levels = c(
+        "Rep/Lean Rep",
+        "Dem/Lean Dem",
+        "Overall analytic sample"
+      ),
+      labels = c(
+        "Republican / Lean Republican",
+        "Democrat / Lean Democrat",
+        "Overall analytic sample"
+      )
+    ),
+    edu_bin = factor(
+      edu_bin,
+      levels = c("HS or less", "Some college +"),
+      labels = c("High School or Less", "College and Beyond")
+    )
+  ) %>% 
+  dplyr::arrange(edu_bin, party_group)
+
+# Display the table
+table_data %>%
+  gt::gt(groupname_col = "edu_bin") %>%
+  gt::tab_stubhead(label = "Education group") %>%
+  gt::cols_label(
+    party_group = "Party group",
+    N = "Participants (N)",
+    fewer_jobs_n = "Expect fewer jobs (n)",
+    more_or_no_difference_n = "Expect more jobs or no difference (n)"
+  ) %>%
+  gt::fmt_number(
+    columns = c(N, fewer_jobs_n, more_or_no_difference_n),
+    decimals = 0
+  ) %>%
+  gt::tab_header(
+    title = "TABLE 1: Expectations About AI and Journalist Job Opportunities",
+    subtitle = "Counts by education group and political party; Overall shows the total within each educational group"
+  )
+```
+
+
+```{r, include = FALSE}
+# Test whether education and expectations about journalist jobs are associated using the chi-square test
+chi_square_table <- table(ai_data $edu_bin, ai_data$fewer_jobs)
+chi_square_table
+
+chi_square_result <- chisq.test (chi_square_table)
+chi_square_result
+
+```
+
+```{r, include = FALSE}
+# Running logistic regression to quantify the odd ratio and compare the result with the chi-square test
+# Set reference categories, then model expectations of fewer journalist jobs
+model_data <- ai_data %>%
+  mutate(
+    edu_bin = relevel(
+      edu_bin, 
+      ref = "HS or less"),
+    fewer_jobs = relevel(
+      fewer_jobs, 
+      ref = "More jobs or no difference")
+  )
+
+# Unadjusted model
+fit1 <- glm(
+  fewer_jobs ~ edu_bin,
+  data = model_data,
+  family = binomial()
+)
+
+## Adjusted model with party affiliated
+fit_adjusted1 <- glm(
+  fewer_jobs ~ edu_bin + party,
+  data = model_data,
+  family = binomial()
+)
+summary(fit1)
+summary(fit_adjusted1)
+
+# Get education odds ratio and 95% Wald CI 
+get_education_or <- function(model) {
+  term <- "edu_binSome college +"
+  estimate <- coef(model)[term]
+  se <- sqrt(vcov(model)[term, term])
+  
+  c(
+    or = exp(estimate),
+    CI_lower = exp(estimate - 1.96 *se),
+    CI_upper = exp(estimate + 1.96*se)
+  )
+}
+
+get_education_or(fit1)
+get_education_or(fit_adjusted1)
+```
+
+```{r, include = FALSE}
+#Running a CMH test among the subgroups
+
+data_CMH <- ai_data %>%
+  mutate(
+    edu_bin = relevel(edu_bin, ref = "HS or less"),
+    fewer_jobs = relevel(fewer_jobs, ref = "More jobs or no difference"),
+    party = relevel(party, ref = "Rep/Lean Rep")
+  )
+
+table_stratified_CMH <- with(
+  data_CMH,
+  table(edu_bin, fewer_jobs, party)
+)
+
+cmh_result <- mantelhaen.test(table_stratified_CMH)
+cmh_result
+```
+
+```{r, include = FALSE}
+# Running a Breslow Day Test
+breslow_day_result <- DescTools::BreslowDayTest(table_stratified_CMH)
+breslow_day_result
+
+```
+
+## <mark> 3.2 ~ Results of Statistical Analyses </mark>
+**Table 2** summarizes the association tests and odds-ratio estimates.
+
+```{r, echo = FALSE}
+# Extract odds ratio, Wald CI, and p-value for the education term
+get_model_or_ci <- function(model) {
+  term <- "edu_binSome college +"
+  coef_table <- summary(model)$coefficients
+  estimate <- unname(coef_table[term, "Estimate"])
+  se <- unname(coef_table[term, "Std. Error"])
+
+  c(
+    OR = exp(estimate),
+    CI_lower = exp(estimate - 1.96 * se),
+    CI_upper = exp(estimate + 1.96 * se),
+    p_value = unname(coef_table[term, "Pr(>|z|)"])
+  )
+}
+
+unadjusted <- get_model_or_ci(fit1)
+adjusted <- get_model_or_ci(fit_adjusted1)
+
+# Calculate a party-specific odds ratio and Wald CI from a 2x2 table
+get_stratum_or_ci <- function(tab) {
+  # Rows: education; columns: more/no difference, fewer jobs
+  a <- tab[1, 1]
+  b <- tab[1, 2]
+  c <- tab[2, 1]
+  d <- tab[2, 2]
+
+  log_or <- log((a * d) / (b * c))
+  se <- sqrt(1 / a + 1 / b + 1 / c + 1 / d)
+
+  c(
+    OR = exp(log_or),
+    CI_lower = exp(log_or - 1.96 * se),
+    CI_upper = exp(log_or + 1.96 * se),
+    p_value = 2 * stats::pnorm(abs(log_or / se), lower.tail = FALSE)
+  )
+}
+
+rep_or <- get_stratum_or_ci(
+  table_stratified_CMH[, , "Rep/Lean Rep"]
+)
+dem_or <- get_stratum_or_ci(
+  table_stratified_CMH[, , "Dem/Lean Dem"]
+)
+
+# Assemble test results and party-specific odds ratios
+test_results <- data.frame(
+  Analysis = c(
+    "Pearson chi-square test (Yates-corrected)",
+    "Unadjusted logistic regression: education",
+    "Party-adjusted logistic regression: education",
+    "CMH test, stratified by party",
+    "Breslow-Day test of odds-ratio homogeneity",
+    "Education odds ratio: Republican/Lean Republican",
+    "Education odds ratio: Democrat/Lean Democrat"
+  ),
+  Statistic = c(
+    unname(chi_square_result$statistic),
+    NA, NA,
+    unname(cmh_result$statistic),
+    unname(breslow_day_result$statistic),
+    NA, NA
+  ),
+  df = c(
+    unname(chi_square_result$parameter),
+    NA, NA,
+    unname(cmh_result$parameter),
+    unname(breslow_day_result$parameter),
+    NA, NA
+  ),
+  Odds_ratio = c(
+    NA,
+    unname(unadjusted["OR"]),
+    unname(adjusted["OR"]),
+    NA, # Do not summarize with one common OR because heterogeneity was detected
+    NA,
+    unname(rep_or["OR"]),
+    unname(dem_or["OR"])
+  ),
+  CI_lower = c(
+    NA,
+    unname(unadjusted["CI_lower"]),
+    unname(adjusted["CI_lower"]),
+    NA, NA,
+    unname(rep_or["CI_lower"]),
+    unname(dem_or["CI_lower"])
+  ),
+  CI_upper = c(
+    NA,
+    unname(unadjusted["CI_upper"]),
+    unname(adjusted["CI_upper"]),
+    NA, NA,
+    unname(rep_or["CI_upper"]),
+    unname(dem_or["CI_upper"])
+  ),
+  p_value = c(
+    chi_square_result$p.value,
+    unname(unadjusted["p_value"]),
+    unname(adjusted["p_value"]),
+    cmh_result$p.value,
+    breslow_day_result$p.value,
+    unname(rep_or["p_value"]),
+    unname(dem_or["p_value"])
+  )
+)
+
+# Display very small p-values as <0.001
+test_results$p_value <- ifelse(
+  test_results$p_value < 0.001,
+  "<0.001",
+  sprintf("%.3f", test_results$p_value)
+)
+
+test_results %>%
+  gt::gt() %>%
+  gt::cols_label(
+    Analysis = "Analysis",
+    Statistic = "Test statistic",
+    df = "df",
+    Odds_ratio = "Odds ratio",
+    CI_lower = "95% CI lower",
+    CI_upper = "95% CI upper",
+    p_value = "p-value"
+  ) %>%
+  gt::fmt_number(
+    columns = c(Statistic, Odds_ratio, CI_lower, CI_upper),
+    decimals = 3
+  ) %>%
+  gt::fmt_number(columns = df, decimals = 0) %>%
+  gt::sub_missing(
+    columns = c(Statistic, df, Odds_ratio, CI_lower, CI_upper),
+    missing_text = "—"
+  ) %>%
+  gt::tab_header(
+    title = "TABLE 2: Summary of Association Tests",
+    subtitle = "Education and expectations about AI's effect on journalist jobs"
+  ) %>%
+  gt::tab_source_note(
+    source_note = paste(
+      "Because the Breslow-Day test indicated differing odds ratios by party,",
+      "party-specific education odds ratios are reported."
+    )
+  )
+```
+
+For **Aim 1**, the chi-square test shows an association between educational group and expecting AI to lead to fewer journalist jobs, $\chi^2(1) = 14.48$, $p < .001$. The unadjusted logistic regression estimated 1.529 times the odds for respondents with some college education or more compared with those with high school education or less (95% CI: 1.232 - 1.898, $p < 0.001$). 
+
+For **Aim 2**, the party-adjusted logistic model estimated an education odds ratio of 1.569 (95% CI: 1.262 - 1.951, $p < 0.001$). The CMH test also found an association after stratifying by party ($X^2(1) = 16.14$, $p < 0.001$). However, the Breslow-Day test found evidence that the education odds ratios differ by party ($X^2(1) = 7.05$, $p = 0.008$). The party-specific results does not show significance for the odds ratio among republicans/Republican-leaning respondents (OR = 1.154; 95% CI: 0.840 - 1.587; $p = 0.377$), but shows significance for the odds ratio among Democrats/Democratic-leaning respondents (OR = 2.08595%; CI: 1.545- 2.816, $p < 0.001$). Because the Breslow–Day test indicated that the party-specific odds ratios differed, these estimates are more informative than a single common CMH odds ratio.
+
+# **<u>4| Discussion</u>**
+## <mark>4.1 ~ Main Takeaways</mark>
+In this unweighted analytic sample, the results provided evidence of an association between education level and expecting AI to lead to fewer journalist jobs. The chi-square test, unadjusted logistic regression, party-adjusted logistic regression, and party-stratified CMH test were statistically significant (*p* < 0.05). In the logistic models, respondents with some college education or more had higher estimated odds of expecting fewer jobs than respondents with a high school education or less.
+
+The education association differed by party group. Among Republican/Republican-leaning respondents, the estimated odds ratio was 1.15 (95% CI: 0.84–1.59, $p = 0.377$); among Democratic/Democratic-leaning respondents, it was 2.085 (95% CI: 1.545- 2.816, $p < 0.001$). The Breslow–Day test found evidence of differing odds ratios across party groups, $X^2(1) = 7.05$, $p = 0.008$. Therefore, the party-specific estimates are more informative than a single common CMH odds ratio. These results describe associations in the analyzed sample and do not establish that education or party affiliation causes respondents’ expectations.
+
+## <mark>4.2 ~ Limitations</mark>
+
+Several limitations should be considered when interpreting these results. 
+
+1. Education was grouped into “high school or less” and “some college or more,” while the outcome combined respondents who expected more journalist jobs with those who expected no difference. These groupings may conceal differences among more detailed education levels and response categories.
+
+2. The journalist-jobs item was asked only of Form 2 respondents. The analysis also excluded respondents with missing or non-substantive responses and those outside the Republican/Republican-leaning and Democratic/Democratic-leaning party groups. Therefore, the findings describe the 2,145 respondents who met the study criteria and may not reflect the views of excluded respondents or other party groups.
+
+3. The data were collected at one point in time, so the results show associations and cannot establish cause and effect. Although the analysis considered political party, other characteristics that may relate to education and AI expectations were not included. The results also showed that the education association differed by party, so a single education estimate does not describe both party groups equally well.
+
+4. The analyses were unweighted and did not account for the survey’s sampling design. The results should not be interpreted as design-adjusted estimates for all U.S. adults.
+
+## <mark>4.3 ` Future Research Direction</mark>
+Future research could analyze the three substative response categories separately: more jobs, fewer jobs, and no difference as their distinctive groups. The study could also apply more detailed education categories to determine whether the association varies across more specific levels of educational attainment.
+
+Because this analysis found that the education association differed by party, future studies could investigate why the pattern was stronger among Democratic/lean-Democratic respondents than among Republican/lean-Republican respondents. Including additional factors such as age, income, occupation, and familiarity with AI may help explain these differences. Finally, analyses that apply the survey weights and account for the sampling design could better estimate views in the U.S. adult population; follow-up surveys could examine whether these views change over time.
+
+## <mark>4.4 ~ Collaboration Question</mark>
+I would ask the collaborators the following questions:
+
+- Besides political party, could age, occupation, or familiarity with AI help explain the relationship between education and expectations about AI’s effect on journalist jobs?
+
+- What factors might explain why the education association was stronger among Democratic/lean-Democratic respondents than among Republican/lean-Republican respondents?
+
+- Could the wording “fewer journalist jobs” mean different things to respondents, and should the report clarify what that response represents?
+
+## <mark>4.5 ~ Project Reflection</mark>
+The course concepts that helped me most were chi-square tests, logistic regression, odds ratios, and methods for assessing whether an association changes across groups. This project helped me see how those methods fit together: I used descriptive statistics to understand the data, chi-square and regression methods to assess the relationship between education and expectations about journalist jobs, and party-stratified analyses to examine whether that relationship differed by political group. One of the most challenging parts was choosing and defining variables from a data-set with many possibilities. I used the article’s focus on AI and journalism to narrow the question and choose an outcome to investigate. I also learned that data cleaning and decisions about how to group responses can affect the analysis and its interpretation. If I had more time, I would explore additional variables and response categories and account for the survey design. Overall, this project helped me understand how categorical-data methods can be applied to real research, while reminding me that statistical results show evidence of association rather than direct cause and effect.
+
+## <mark>4.6 ~ References and AI Disclosure Statement</mark>
+**References**: 
+
+- https://www.pewresearch.org/short-reads/2025/04/28/americans-largely-foresee-ai-having-negative-effects-on-news-journalists/
+- The American Trends Panel Dataset Wave 152: `ATP W152.csv` and `ATP 152 Codebook.xlsx`
+- The American Trend Panel Questionnaire ~ Wave 152: `ATP W152 Questionnaire.pdf`
+- The American Trend Panel Methodology ~ Wave 152: `ATP 152 Methodology.pdf`
+
+**AI Disclosure**: This project involved AI usage (ChatGPT, Codex) for table organization, reference of statistical templates onto, and assisting with debugging. 
