@@ -1,6 +1,6 @@
 # BIOSTAT702-Final-Project
 ## Project Objective
-This repository contains the Fall 2026 final analytic report for **BIOSTAT 702**, examining whether educational attainment is associated with expecting artificial intelligence (AI) to reduce journalists' jobs over the next 20 years using data from the Pew Research Center’s August 2024 American Trends Panel (Wave 152; analytic sample $N = 2,145$). It further evaluates whether this association persists after adjusting for political-party affiliation and whether the relationship differs between Republican/Republican-leaning and Democratic/Democratic-leaning respondents.
+This repository contains my Fall 2026 final analytic report for **BIOSTAT 702**. *The project I chose focuses on examining whether educational attainment is associated with expecting artificial intelligence (AI) to reduce journalists' jobs over the next 20 years* using data from the Pew Research Center’s August 2024 American Trends Panel (Wave 152; analytic sample $N = 2,145$). It further evaluates *whether this association persists after adjusting for political-party affiliation and whether the relationship differs between Republican/Republican-leaning and Democratic/Democratic-leaning respondents*.
 
 ## Statistical Methods & Key Findings
 * **Methods:** Unweighted Pearson chi-square test, unadjusted and party-adjusted binary logistic regression, Cochran–Mantel–Haenszel (CMH) stratified test, and Breslow–Day test for odds-ratio homogeneity in R.
